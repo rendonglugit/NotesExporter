@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NotesExporter — Apple Notes to HTML &amp; AI Markdown</title>
+  <style>
+    :root {
+      --bg: #faf9f5;
+      --card: #ffffff;
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --border: #e5e5ea;
+      --accent: #e0a800;
+      --accent-dark: #c99600;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141416;
+        --card: #1f1f22;
+        --text: #f5f5f7;
+        --muted: #a1a1a6;
+        --border: #323236;
+        --accent: #ffd60a;
+        --accent-dark: #e5c000;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Display", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    nav {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+    .nav-actions { display: flex; gap: 12px; align-items: center; }
+    .btn-lang {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .hero {
+      max-width: 980px;
+      margin: 36px auto 48px;
+      padding: 0 24px;
+      text-align: center;
+    }
+    .hero h1 { font-size: clamp(32px, 5vw, 50px); margin: 0 0 16px; line-height: 1.18; }
+    .hero p { font-size: 18px; color: var(--muted); max-width: 680px; margin: 0 auto 28px; }
+    .cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .btn-primary {
+      background: var(--accent);
+      color: #1d1d1f;
+      padding: 13px 24px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-outline {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 13px 24px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .grid {
+      max-width: 980px;
+      margin: 0 auto 64px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 18px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+    footer {
+      text-align: center;
+      padding: 28px 24px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="brand">📝 NotesExporter</div>
+    <div class="nav-actions">
+      <button class="btn-lang" id="langBtn" onclick="toggleLang()">中文</button>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <h1 id="heroTitle">Turn Apple Notes into Human HTML &amp; AI Markdown</h1>
+    <p id="heroDesc">
+      A fast, local-first macOS app &amp; CLI that exports your Apple Notes into self-contained WebP-compressed HTML archives and structured Markdown knowledge bases with offline Vision OCR.
+    </p>
+    <div class="cta-row">
+      <a id="btnDownload" class="btn-primary" href="https://github.com/rendonglugit/NotesExporter/releases/latest">⬇️ Download macOS App</a>
+      <a id="btnRepo" class="btn-outline" href="https://github.com/rendonglugit/NotesExporter">💻 View on GitHub</a>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h3 id="f1Title">🌐 Self-Contained HTML + 75% WebP</h3>
+      <p id="f1Desc">Preserves colors, checklists, tables, and media. Images are compressed to 75% lossy WebP and embedded directly inside each HTML file—portable and lightweight.</p>
+    </div>
+    <div class="card">
+      <h3 id="f2Title">🤖 AI-Ready Markdown + INDEX.md</h3>
+      <p id="f2Desc">Clean Markdown with YAML frontmatter (folder, tags, timestamps, attachments) and a global INDEX.md tailored for Cursor, Claude, ChatGPT, and RAG.</p>
+    </div>
+    <div class="card">
+      <h3 id="f3Title">🔍 100% Offline Apple Vision OCR</h3>
+      <p id="f3Desc">In-process macOS Vision text recognition for images and scans plus PDF text extraction—zero cloud uploads, zero API costs.</p>
+    </div>
+    <div class="card">
+      <h3 id="f4Title">⚡ Incremental Sync &amp; Safe Archive</h3>
+      <p id="f4Desc">Reads NoteStore.sqlite via read-only snapshots. Only updated notes are re-exported; deleted notes are safely moved to _archived/.</p>
+    </div>
+    <div class="card">
+      <h3 id="f5Title">🖥️ Bilingual Desktop App</h3>
+      <p id="f5Desc">Simple macOS GUI with English / 简体中文 support, guided Full Disk Access setup, folder picker, live logs, and one-click open buttons.</p>
+    </div>
+    <div class="card">
+      <h3 id="f6Title">⏰ CLI &amp; launchd Auto-Sync</h3>
+      <p id="f6Desc">Power users can automate hourly background exports with a single `notes-export schedule install` command.</p>
+    </div>
+  </section>
+
+  <footer id="footerText">
+    Built for macOS Apple Notes · Open Source under MIT License
+  </footer>
+
+  <script>
+    const COPY = {
+      en: {
+        heroTitle: "Turn Apple Notes into Human HTML & AI Markdown",
+        heroDesc: "A fast, local-first macOS app & CLI that exports your Apple Notes into self-contained WebP-compressed HTML archives and structured Markdown knowledge bases with offline Vision OCR.",
+        btnDownload: "⬇️ Download macOS App",
+        btnRepo: "💻 View on GitHub",
+        f1Title: "🌐 Self-Contained HTML + 75% WebP",
+        f1Desc: "Preserves colors, checklists, tables, and media. Images are compressed to 75% lossy WebP and embedded directly inside each HTML file—portable and lightweight.",
+        f2Title: "🤖 AI-Ready Markdown + INDEX.md",
+        f2Desc: "Clean Markdown with YAML frontmatter (folder, tags, timestamps, attachments) and a global INDEX.md tailored for Cursor, Claude, ChatGPT, and RAG.",
+        f3Title: "🔍 100% Offline Apple Vision OCR",
+        f3Desc: "In-process macOS Vision text recognition for images and scans plus PDF text extraction—zero cloud uploads, zero API costs.",
+        f4Title: "⚡ Incremental Sync & Safe Archive",
+        f4Desc: "Reads NoteStore.sqlite via read-only snapshots. Only updated notes are re-exported; deleted notes are safely moved to _archived/.",
+        f5Title: "🖥️ Bilingual Desktop App",
+        f5Desc: "Simple macOS GUI with English / 简体中文 support, guided Full Disk Access setup, folder picker, live logs, and one-click open buttons.",
+        f6Title: "⏰ CLI & launchd Auto-Sync",
+        f6Desc: "Power users can automate hourly background exports with a single `notes-export schedule install` command.",
+        footerText: "Built for macOS Apple Notes · Open Source under MIT License",
+        langBtn: "简体中文",
+      },
+      zh: {
+        heroTitle: "将 Mac 备忘录一键导出为 HTML 归档与 AI 知识库",
+        heroDesc: "轻量、纯本地运行的 macOS 桌面应用与 CLI 工具：同时生成 WebP 压缩单文件 HTML 归档与带离线 Vision OCR 的结构化 Markdown 知识库。",
+        btnDownload: "⬇️ 下载 macOS 客户端",
+        btnRepo: "💻 访问 GitHub 仓库",
+        f1Title: "🌐 自包含 HTML + 75% WebP 压缩",
+        f1Desc: "完整还原字体颜色、待办清单、表格与媒体；图片自动压缩为 75% 质量 WebP 并内嵌进 HTML，发给任何人都不会丢图。",
+        f2Title: "🤖 AI 友好 Markdown + 全局索引",
+        f2Desc: "内置 YAML 元数据头（文件夹、标签、时间戳、附件）与 INDEX.md 目录，直接接入 Cursor、Claude、ChatGPT 与 RAG。",
+        f3Title: "🔍 纯本地 Apple Vision OCR",
+        f3Desc: "进程内直连 macOS 原生 Vision 文字识别与 PDF 文本抽取，不上传云端、不花一分 API 费用。",
+        f4Title: "⚡ 增量同步与安全归档",
+        f4Desc: "只读快照访问 NoteStore.sqlite，仅重导修改过的笔记；原备忘录删除后自动移入 _archived/ 归档。",
+        f5Title: "🖥️ 中英文双语桌面应用",
+        f5Desc: "专为普通用户打造的图形界面：支持中英文切换、权限引导、文件夹勾选、实时日志与一键打开导出结果。",
+        f6Title: "⏰ CLI 与后台自动同步",
+        f6Desc: "支持命令行过滤导出，以及通过 `notes-export schedule install` 配置 launchd 后台定时同步。",
+        footerText: "专为 macOS 备忘录打造 · 基于 MIT 协议开源",
+        langBtn: "English",
+      }
+    };
+
+    let lang = navigator.language.startsWith("zh") ? "zh" : "en";
+    function apply() {
+      const d = COPY[lang];
+      for (const [k, v] of Object.entries(d)) {
+        const el = document.getElementById(k);
+        if (el) el.textContent = v;
+      }
+    }
+    function toggleLang() {
+      lang = lang === "zh" ? "en" : "zh";
+      apply();
+    }
+    apply();
+  </script>
+</body>
+</html>

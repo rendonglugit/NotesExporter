@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>备忘录导出助手</title>
+  <style>
+    :root {
+      --bg: #f6f5f1;
+      --card: #ffffff;
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --border: #e5e5ea;
+      --accent: #e0a800;
+      --accent-hover: #c99600;
+      --warn-bg: #fff8e1;
+      --warn-border: #ffe082;
+      --ok-bg: #eef9f1;
+      --ok-border: #b7ebc6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #18181a;
+        --card: #242426;
+        --text: #f5f5f7;
+        --muted: #98989d;
+        --border: #38383a;
+        --accent: #ffd60a;
+        --accent-hover: #e5c000;
+        --warn-bg: #2c2614;
+        --warn-border: #665214;
+        --ok-bg: #15291c;
+        --ok-border: #255936;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-user-select: none;
+    }
+    .container { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    header { display: flex; align-items: center; justify-content: space-between; }
+    header h1 { margin: 0; font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .subtitle { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+    }
+    .card-title { font-size: 14px; font-weight: 600; margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; }
+    .banner-warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .banner-ok {
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+    }
+    .row { display: flex; gap: 10px; align-items: center; }
+    input[type="text"] {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { border-color: var(--accent); }
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      font-size: 15px;
+      background: var(--accent);
+      color: #1d1d1f;
+      border-radius: 10px;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .folder-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .folder-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .folder-item span.name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .badge {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--card);
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .options { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    label.opt { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; cursor: pointer; }
+    label.opt small { display: block; color: var(--muted); font-size: 12px; }
+    .progress-wrap { margin-top: 12px; display: none; }
+    .progress-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s ease;
+    }
+    .progress-text { font-size: 12.5px; color: var(--muted); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .stat-box { background: var(--bg); border-radius: 10px; padding: 10px 6px; }
+    .stat-num { font-size: 20px; font-weight: 700; }
+    .stat-lbl { font-size: 11.5px; color: var(--muted); }
+    .actions-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .locked-list {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      font-size: 12.5px;
+    }
+    .log-box {
+      margin-top: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      height: 110px;
+      overflow-y: auto;
+      font-family: "SF Mono", Menlo, monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1 id="appTitle">📝 Mac 备忘录导出助手</h1>
+        <div id="appSubtitle" class="subtitle">一键导出可供人浏览的 HTML 归档 &amp; 可供 AI 使用的 Markdown 知识库</div>
+      </div>
+      <button id="langBtn" class="btn-secondary" style="padding:5px 10px;font-size:12px;" onclick="toggleLang()">EN / 中文</button>
+    </header>
+
+    <!-- 权限状态引导 -->
+    <div id="permWarn" class="banner-warn hidden">
+      <div id="permWarnTitle" style="font-weight:600; margin-bottom:6px;">🔒 需要授予「完全磁盘访问权限」才能读取备忘录</div>
+      <div id="permWarnDesc" style="font-size:13px; color:var(--muted); margin-bottom:12px;">
+        1. 点击下方「打开系统设置」，找到本应用并开启开关。<br/>
+        2. 若系统提示重启应用，请重新打开后再点击「重新检测」。
+      </div>
+      <div class="row">
+        <button id="btnOpenSettings" class="btn-secondary" onclick="openSettings()">⚙️ 打开系统设置授权</button>
+        <button id="btnRecheck" class="btn-secondary" onclick="refreshAccess()">🔄 重新检测权限</button>
+      </div>
+    </div>
+
+    <div id="permOk" class="banner-ok hidden">
+      <span id="permOkText">✅ 已连接苹果备忘录数据库</span>
+      <button id="btnRefreshFolders" class="btn-secondary" style="padding:5px 10px;font-size:12px;" onclick="refreshAccess()">刷新目录</button>
+    </div>
+
+    <!-- 导出目录与范围 -->
+    <div class="card">
+      <div id="sec1Title" class="card-title">1. 导出保存位置</div>
+      <div class="row">
+        <input id="outputDir" type="text" readonly />
+        <button id="btnChoose" class="btn-secondary" onclick="chooseFolder()">选择文件夹…</button>
+        <button id="btnOpenTop" class="btn-secondary" onclick="openOutputFolder()">📂 打开</button>
+      </div>
+      <div class="options">
+        <label class="opt">
+          <input id="optOcr" type="checkbox" />
+          <span><span id="optOcrLabel">开启本地离线 OCR 文字识别</span> <small id="optOcrDesc">自动提取图片、扫描件与 PDF 中的文字写入 AI 版 Markdown（纯本地处理，不联网）</small></span>
+        </label>
+        <label class="opt">
+          <input id="optForce" type="checkbox" />
+          <span><span id="optForceLabel">强制全量重新导出</span> <small id="optForceDesc">默认仅增量更新修改过的备忘录；勾选后会忽略缓存全部重新生成</small></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- 文件夹筛选 -->
+    <div class="card" id="foldersCard">
+      <div class="card-title">
+        <span id="sec2Title">2. 选择要导出的文件夹</span>
+        <span style="font-size:12px; font-weight:normal;">
+          <a id="linkSelectAll" href="#" onclick="toggleAllFolders(true); return false;" style="color:var(--accent); text-decoration:none; margin-right:8px;">全选</a>
+          <a id="linkClearAll" href="#" onclick="toggleAllFolders(false); return false;" style="color:var(--muted); text-decoration:none;">清空</a>
+        </span>
+      </div>
+      <div id="folderGrid" class="folder-grid"></div>
+    </div>
+
+    <!-- 执行按钮与进度 -->
+    <div class="card">
+      <button id="exportBtn" class="btn-primary" onclick="startExport()">🚀 开始导出备忘录</button>
+      <div id="progressWrap" class="progress-wrap">
+        <div class="progress-bar-bg"><div id="progressFill" class="progress-bar-fill"></div></div>
+        <div class="row" style="justify-content:space-between; margin-top:6px;">
+          <div id="progressText" class="progress-text" style="margin-top:0;">准备中...</div>
+          <button id="btnViewLog" class="btn-secondary" style="padding:3px 8px; font-size:11.5px;" onclick="openExportLog()">📄 查看详细日志</button>
+        </div>
+        <div id="logBox" class="log-box"></div>
+      </div>
+    </div>
+
+    <!-- 导出结果 -->
+    <div id="resultCard" class="card hidden">
+      <div id="resTitle" class="card-title">✅ 导出完成</div>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-num" id="stTotal">0</div><div id="lblTotal" class="stat-lbl">扫描总数</div></div>
+        <div class="stat-box"><div class="stat-num" id="stNew">0</div><div id="lblNew" class="stat-lbl">新增</div></div>
+        <div class="stat-box"><div class="stat-num" id="stUpd">0</div><div id="lblUpd" class="stat-lbl">更新</div></div>
+        <div class="stat-box"><div class="stat-num" id="stSkip">0</div><div id="lblSkip" class="stat-lbl">未变跳过</div></div>
+        <div class="stat-box"><div class="stat-num" id="stArch">0</div><div id="lblArch" class="stat-lbl">已归档</div></div>
+      </div>
+      <div class="actions-row">
+        <button id="btnOpenHtml" class="btn-secondary" onclick="openHtmlPortal()">🌐 打开 HTML 门户</button>
+        <button id="btnOpenAi" class="btn-secondary" onclick="openAiFolder()">🤖 打开 AI 目录</button>
+        <button id="btnOpenRoot" class="btn-secondary" onclick="openOutputFolder()">📂 打开导出总目录</button>
+      </div>
+      <div id="lockedBox" class="locked-list hidden"></div>
+    </div>
+  </div>
+
+  <script>
+    const I18N = {
+      zh: {
+        appTitle: "📝 Mac 备忘录导出助手",
+        appSubtitle: "一键导出可供人浏览的 HTML 归档 & 可供 AI 使用的 Markdown 知识库",
+        permWarnTitle: "🔒 需要授予「完全磁盘访问权限」才能读取备忘录",
+        permWarnDesc: "1. 点击下方「打开系统设置」，找到本应用并开启开关。<br/>2. 若系统提示重启应用，请重新打开后再点击「重新检测」。",
+        btnOpenSettings: "⚙️ 打开系统设置授权",
+        btnRecheck: "🔄 重新检测权限",
+        btnRefreshFolders: "刷新目录",
+        sec1Title: "1. 导出保存位置",
+        btnChoose: "选择文件夹…",
+        btnOpenTop: "📂 打开",
+        optOcrLabel: "开启本地离线 OCR 文字识别",
+        optOcrDesc: "自动提取图片、扫描件与 PDF 中的文字写入 AI 版 Markdown（纯本地处理，不联网）",
+        optForceLabel: "强制全量重新导出",
+        optForceDesc: "默认仅增量更新修改过的备忘录；勾选后会忽略缓存全部重新生成",
+        sec2Title: "2. 选择要导出的文件夹",
+        linkSelectAll: "全选",
+        linkClearAll: "清空",
+        exportBtnIdle: "🚀 开始导出备忘录",
+        exportBtnBusy: "⏳ 正在导出中，请稍候...",
+        btnViewLog: "📄 查看详细日志",
+        resTitle: "✅ 导出完成",
+        lblTotal: "扫描总数",
+        lblNew: "新增",
+        lblUpd: "更新",
+        lblSkip: "未变跳过",
+        lblArch: "已归档",
+        btnOpenHtml: "🌐 打开 HTML 门户",
+        btnOpenAi: "🤖 打开 AI 目录",
+        btnOpenRoot: "📂 打开导出总目录",
+        connectedFmt: (n, f) => `✅ 已连接苹果备忘录（共 ${n} 篇可用备忘录，${f} 个文件夹）`,
+        noFolderAlert: "请至少选择一个备忘录文件夹",
+        prepLog: "正在创建备忘录数据库只读快照...",
+        prepText: "正在准备导出...",
+        doneText: (s) => `导出完成！（耗时 ${s} 秒）`,
+        doneLog: (s) => `✅ 全部完成，耗时 ${s} 秒。`,
+        lockedHdr: (n) => `⚠️ 以下 ${n} 篇已加锁加密的备忘录无法直接读取，已跳过：`,
+        failPrefix: "❌ 导出失败: ",
+      },
+      en: {
+        appTitle: "📝 Apple Notes Exporter",
+        appSubtitle: "Export self-contained HTML archives for humans & structured Markdown for AI",
+        permWarnTitle: "🔒 Full Disk Access Required to Read Apple Notes",
+        permWarnDesc: "1. Click 'Open System Settings' below and enable access for this app.<br/>2. Reopen the app if prompted, then click 'Recheck Access'.",
+        btnOpenSettings: "⚙️ Open System Settings",
+        btnRecheck: "🔄 Recheck Access",
+        btnRefreshFolders: "Refresh",
+        sec1Title: "1. Output Directory",
+        btnChoose: "Browse…",
+        btnOpenTop: "📂 Open",
+        optOcrLabel: "Enable Local Offline OCR",
+        optOcrDesc: "Extract text from images, scans & PDFs into AI Markdown (100% offline via Apple Vision)",
+        optForceLabel: "Force Full Re-export",
+        optForceDesc: "Incremental sync is enabled by default; check to ignore cache and regenerate all notes",
+        sec2Title: "2. Select Folders to Export",
+        linkSelectAll: "Select All",
+        linkClearAll: "Clear",
+        exportBtnIdle: "🚀 Start Exporting Notes",
+        exportBtnBusy: "⏳ Exporting, please wait...",
+        btnViewLog: "📄 View Log",
+        resTitle: "✅ Export Complete",
+        lblTotal: "Scanned",
+        lblNew: "New",
+        lblUpd: "Updated",
+        lblSkip: "Unchanged",
+        lblArch: "Archived",
+        btnOpenHtml: "🌐 Open HTML Portal",
+        btnOpenAi: "🤖 Open AI Folder",
+        btnOpenRoot: "📂 Open Export Root",
+        connectedFmt: (n, f) => `✅ Connected to Apple Notes (${n} notes across ${f} folders)`,
+        noFolderAlert: "Please select at least one folder.",
+        prepLog: "Creating read-only snapshot of NoteStore.sqlite...",
+        prepText: "Preparing export...",
+        doneText: (s) => `Export finished in ${s}s`,
+        doneLog: (s) => `✅ Done in ${s}s.`,
+        lockedHdr: (n) => `⚠️ Skipped ${n} password-protected note(s):`,
+        failPrefix: "❌ Export failed: ",
+      }
+    };
+
+    let curLang = localStorage.getItem("notes_exporter_lang") || (navigator.language.startsWith("zh") ? "zh" : "en");
+    let lastAccessMeta = null;
+    let allFolders = [];
+
+    function t(key) { return I18N[curLang][key]; }
+
+    function applyLanguage() {
+      const d = I18N[curLang];
+      const ids = [
+        "appTitle", "appSubtitle", "permWarnTitle", "btnOpenSettings", "btnRecheck",
+        "btnRefreshFolders", "sec1Title", "btnChoose", "btnOpenTop", "optOcrLabel",
+        "optOcrDesc", "optForceLabel", "optForceDesc", "sec2Title", "linkSelectAll",
+        "linkClearAll", "btnViewLog", "resTitle", "lblTotal", "lblNew", "lblUpd",
+        "lblSkip", "lblArch", "btnOpenHtml", "btnOpenAi", "btnOpenRoot"
+      ];
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = d[id];
+      }
+      document.getElementById("permWarnDesc").innerHTML = d.permWarnDesc;
+      const btn = document.getElementById("exportBtn");
+      if (!btn.disabled || btn.textContent.includes("Start") || btn.textContent.includes("开始")) {
+        btn.textContent = d.exportBtnIdle;
+      }
+      document.getElementById("langBtn").textContent = curLang === "zh" ? "English" : "中文";
+      if (lastAccessMeta && lastAccessMeta.ok) {
+        document.getElementById("permOkText").textContent = d.connectedFmt(lastAccessMeta.total_notes, lastAccessMeta.folders.length);
+      }
+    }
+
+    function toggleLang() {
+      curLang = curLang === "zh" ? "en" : "zh";
+      localStorage.setItem("notes_exporter_lang", curLang);
+      applyLanguage();
+    }
+
+    window.addEventListener("pywebviewready", async () => {
+      applyLanguage();
+      const defDir = await window.pywebview.api.get_default_output_dir();
+      document.getElementById("outputDir").value = defDir;
+      await refreshAccess();
+    });
+
+    async function refreshAccess() {
+      const res = await window.pywebview.api.inspect_access();
+      lastAccessMeta = res;
+      const warn = document.getElementById("permWarn");
+      const ok = document.getElementById("permOk");
+      const card = document.getElementById("foldersCard");
+      const btn = document.getElementById("exportBtn");
+
+      if (!res.ok) {
+        warn.classList.remove("hidden");
+        ok.classList.add("hidden");
+        card.classList.add("hidden");
+        btn.disabled = true;
+        return;
+      }
+
+      warn.classList.add("hidden");
+      ok.classList.remove("hidden");
+      card.classList.remove("hidden");
+      btn.disabled = false;
+      document.getElementById("permOkText").textContent =
+        I18N[curLang].connectedFmt(res.total_notes, res.folders.length);
+
+      allFolders = res.folders;
+      const grid = document.getElementById("folderGrid");
+      grid.innerHTML = "";
+      for (const f of allFolders) {
+        const lbl = document.createElement("label");
+        lbl.className = "folder-item";
+        lbl.innerHTML = `
+          <input type="checkbox" class="folder-cb" value="${escapeHtml(f.name)}" checked />
+          <span class="name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span>
+          <span class="badge">${f.count}</span>
+        `;
+        grid.appendChild(lbl);
+      }
+    }
+
+    function toggleAllFolders(checked) {
+      document.querySelectorAll(".folder-cb").forEach(cb => { cb.checked = checked; });
+    }
+
+    async function chooseFolder() {
+      const picked = await window.pywebview.api.pick_output_folder();
+      if (picked) document.getElementById("outputDir").value = picked;
+    }
+
+    async function openSettings() {
+      await window.pywebview.api.open_full_disk_access_settings();
+    }
+
+    async function startExport() {
+      const outDir = document.getElementById("outputDir").value;
+      const enableOcr = document.getElementById("optOcr").checked;
+      const force = document.getElementById("optForce").checked;
+      const checked = Array.from(document.querySelectorAll(".folder-cb:checked")).map(cb => cb.value);
+      const selectedFolders = checked.length === allFolders.length ? null : checked;
+
+      if (checked.length === 0) {
+        alert(t("noFolderAlert"));
+        return;
+      }
+
+      const btn = document.getElementById("exportBtn");
+      btn.disabled = true;
+      btn.textContent = t("exportBtnBusy");
+      document.getElementById("resultCard").classList.add("hidden");
+      document.getElementById("progressWrap").style.display = "block";
+      document.getElementById("logBox").innerHTML = "";
+      appendLog(t("prepLog"));
+      updateProgress(0, 1, t("prepText"));
+
+      const t0 = performance.now();
+      const res = await window.pywebview.api.start_export(outDir, selectedFolders, enableOcr, force);
+      btn.disabled = false;
+      btn.textContent = t("exportBtnIdle");
+
+      if (!res.ok) {
+        appendLog(t("failPrefix") + res.error);
+        alert(t("failPrefix") + res.error);
+        return;
+      }
+
+      const sec = ((performance.now() - t0) / 1000).toFixed(1);
+      updateProgress(1, 1, I18N[curLang].doneText(sec));
+      appendLog(I18N[curLang].doneLog(sec));
+      document.getElementById("stTotal").textContent = res.report.total_scanned;
+      document.getElementById("stNew").textContent = res.report.exported_new;
+      document.getElementById("stUpd").textContent = res.report.exported_updated;
+      document.getElementById("stSkip").textContent = res.report.skipped_unchanged;
+      document.getElementById("stArch").textContent = res.report.archived_deleted;
+
+      const lockedBox = document.getElementById("lockedBox");
+      if (res.report.locked_notes && res.report.locked_notes.length > 0) {
+        lockedBox.classList.remove("hidden");
+        lockedBox.innerHTML =
+          `<strong>${escapeHtml(I18N[curLang].lockedHdr(res.report.locked_notes.length))}</strong><br/>` +
+          res.report.locked_notes.map(n => `• [${escapeHtml(n.folder)}] ${escapeHtml(n.title)}`).join("<br/>");
+      } else {
+        lockedBox.classList.add("hidden");
+      }
+
+      const rc = document.getElementById("resultCard");
+      rc.classList.remove("hidden");
+      rc.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function appendLog(msg) {
+      const box = document.getElementById("logBox");
+      const line = document.createElement("div");
+      line.textContent = msg;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function updateProgress(cur, total, title) {
+      const pct = total > 0 ? Math.round((cur / total) * 100) : 0;
+      document.getElementById("progressFill").style.width = pct + "%";
+      document.getElementById("progressText").textContent = `(${cur}/${total}) ${title}`;
+      if (cur > 0) {
+        appendLog(`[${cur}/${total}] ${title}`);
+      }
+    }
+
+    async function openHtmlPortal() {
+      await window.pywebview.api.open_html_portal(document.getElementById("outputDir").value);
+    }
+
+    async function openAiFolder() {
+      await window.pywebview.api.open_ai_folder(document.getElementById("outputDir").value);
+    }
+
+    async function openOutputFolder() {
+      await window.pywebview.api.open_output_folder(document.getElementById("outputDir").value);
+    }
+
+    async function openExportLog() {
+      await window.pywebview.api.open_export_log(document.getElementById("outputDir").value);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+  </script>
+</body>
+</html>
